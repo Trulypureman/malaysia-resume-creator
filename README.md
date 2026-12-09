@@ -80,7 +80,7 @@ The PDF uses the standard built-in PDF fonts, which support Latin characters onl
 
 | Technology | Purpose |
 | --- | --- |
-| HTML / CSS / JavaScript | The whole app lives in a single file. No framework, no build step |
+| HTML / CSS / JavaScript | Plain ES modules split by feature (see Project Structure). No framework, no build step |
 | [jsPDF](https://github.com/parallax/jsPDF) 2.5.1 (CDN) | Text-based PDF generation |
 | [docx](https://docx.js.org/) 8.5.0 (CDN) | Native Word document generation |
 | Google Fonts | UI typography (DM Serif Display, DM Sans) |
@@ -92,11 +92,40 @@ Architecture: the form state is turned into a single **resume model**. Four rend
 ## Project Structure
 
 ```
-malaysia-resume-creator/
-├── index.html   # The entire application
-├── README.md
-└── LICENSE
+index.html              # App shell: form, preview and modal markup
+styles/
+├── base.css            # Tokens, reset, header, hero, layout
+├── editor.css          # Toolbar, section cards, form, entries, tags, insights
+├── modal.css           # Preview modal
+├── preview.css         # Resume preview sheet
+└── extras.css          # Toast, footer, screen-reader helpers
+src/
+├── main.js             # Bootstraps the app; wires data-action buttons to feature functions
+├── shared/             # Code used by two or more features
+│   ├── config.js       # Storage key, section titles, schemas, presets
+│   ├── state.js        # App state, localStorage load/save
+│   ├── format.js       # Escaping, date/URL/text formatting helpers
+│   ├── download.js     # Blob download helper
+│   └── toast.js        # Toast notifications
+└── features/
+    ├── ats/            # ATS health score and job description keyword match
+    ├── backup/         # Sample data, JSON export/import, clear all
+    ├── editor/         # Form entries, sections, drag ordering, tags
+    ├── model/          # Builds the shared resume model and plain text
+    ├── preview/        # HTML preview modal and plain-text copy
+    ├── templates/      # Template selection, section order, presets
+    ├── export-pdf/     # jsPDF text-based PDF export
+    └── export-docx/    # Word (.docx) export
+tests/                  # Unit tests for shared helpers and feature logic
 ```
+
+### Rules
+
+- Each folder in `src/features/` exposes its public interface from its `index.js`. Code outside the feature imports only from that `index.js`, never from internal files like `keywords.js` or `score.js`.
+- Code used by two or more features goes in `src/shared/`. Feature-specific code stays inside its feature folder.
+- Buttons in HTML declare behaviour declaratively: `<button data-action="addEntry" data-args='["exp"]'>`. `src/main.js` maps action names to feature functions on click.
+- There is no build step. The app uses native ES modules, so serve it locally with `python -m http.server` (opening `index.html` via `file://` will not work).
+- Run the tests with `node --test tests/`.
 
 ---
 
